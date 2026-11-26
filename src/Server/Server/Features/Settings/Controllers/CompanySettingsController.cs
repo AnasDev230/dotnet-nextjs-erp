@@ -9,7 +9,7 @@ namespace Server.Features.Settings.Controllers;
 
 [ApiController]
 [Route("api/settings/company")]
-[Authorize(Roles = Roles.SuperAdmin)]
+[Authorize]
 public class CompanySettingsController : ControllerBase
 {
     private readonly ICompanySettingsService _service;
@@ -24,6 +24,7 @@ public class CompanySettingsController : ControllerBase
     }
 
     [HttpPut]
+    [Authorize(Roles = Roles.SuperAdmin)]
     public async Task<IActionResult> Update([FromBody] UpdateCompanySettingsRequest request)
     {
         var result = await _service.UpdateAsync(request);

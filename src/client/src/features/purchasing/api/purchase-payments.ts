@@ -30,3 +30,7 @@ export async function createPurchasePayment(
   );
   return response.data.data;
 }
+
+export async function deletePurchasePayment(id: string): Promise<void> {
+  await apiClient.delete(`/purchase-payments/${id}`);
+}

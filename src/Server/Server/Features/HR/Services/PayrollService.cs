@@ -135,6 +135,10 @@ public class PayrollService : IPayrollService
                 // g. Totals
                 var totalEarnings = baseSalary + transportAllowance + housingAllowance + overtimePay + otherAllowances;
                 var totalDeductions = lateDeduction + absentDeduction + insuranceDeduction;
+
+                if (totalDeductions > totalEarnings)
+                    totalDeductions = totalEarnings;
+
                 var netPay = totalEarnings - totalDeductions;
 
                 var detail = new PayrollDetail

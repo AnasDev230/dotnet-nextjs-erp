@@ -1,4 +1,5 @@
 ﻿#region Usings
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -101,6 +102,22 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? throw new InvalidOperationException("JwtSettings configuration is missing.");
 
+if (string.IsNullOrWhiteSpace(jwtSettings.SecretKey))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException(
+            "JwtSettings:SecretKey must be configured for non-development environments. " +
+            "Set the JwtSettings__SecretKey environment variable.");
+
+    jwtSettings.SecretKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+    builder.Configuration["JwtSettings:SecretKey"] = jwtSettings.SecretKey;
+}
+else if (Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
+{
+    throw new InvalidOperationException(
+        "JwtSettings:SecretKey must contain at least 32 bytes.");
+}
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -183,7 +200,9 @@ using (var scope = app.Services.CreateScope())
             services.GetRequiredService<UserManager<ApplicationUser>>(),
             services.GetRequiredService<RoleManager<ApplicationRole>>(),
             logger,
-            seedDemoData);
+            seedDemoData,
+            builder.Configuration["Seed:AdminEmail"],
+            builder.Configuration["Seed:AdminPassword"]);
     }
     catch (Exception ex)
     {

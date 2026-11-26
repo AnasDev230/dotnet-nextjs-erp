@@ -90,4 +90,39 @@ public class PurchasePaymentService : IPurchasePaymentService
             throw;
         }
     }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var payment = await _repository.GetByIdAsync(id)
+            ?? throw new NotFoundException(nameof(PurchasePayment), id);
+
+        var invoice = await _supplierInvoiceRepository.GetEntityByIdAsync(payment.SupplierInvoiceId)
+            ?? throw new NotFoundException(nameof(SupplierInvoice), payment.SupplierInvoiceId);
+
+        if (invoice.Status == SupplierInvoiceStatus.Cancelled)
+            throw new BusinessException("لا يمكن حذف دفعة من فاتورة مورد ملغاة");
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            await _repository.SoftDeleteAsync(id, _currentUserService.UserId!.Value);
+
+            var remainingPaid = Math.Max(0, invoice.PaidAmount - payment.Amount);
+            invoice.PaidAmount = remainingPaid;
+            invoice.Status = remainingPaid <= 0
+                ? SupplierInvoiceStatus.Received
+                : remainingPaid >= invoice.NetAmount
+                    ? SupplierInvoiceStatus.Paid
+                    : SupplierInvoiceStatus.PartiallyPaid;
+            invoice.UpdatedBy = _currentUserService.UserId;
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
 }

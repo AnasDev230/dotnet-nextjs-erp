@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Server.Core.Common;
+using Server.Core.Constants;
 using Server.Features.Reports.Models;
 using Server.Features.Reports.Services;
 
@@ -18,6 +19,7 @@ public class ReportsController : ControllerBase
     // ─── JSON Reports ───
 
     [HttpGet("sales")]
+    [Authorize(Roles = Roles.SalesAndAdmin)]
     public async Task<IActionResult> GetSalesSummary([FromQuery] ReportQueryParams queryParams)
     {
         var result = await _service.GetSalesSummaryAsync(queryParams);
@@ -25,6 +27,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("purchases")]
+    [Authorize(Roles = Roles.PurchasingAndAdmin)]
     public async Task<IActionResult> GetPurchasesSummary([FromQuery] ReportQueryParams queryParams)
     {
         var result = await _service.GetPurchasesSummaryAsync(queryParams);
@@ -32,6 +35,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("inventory")]
+    [Authorize(Roles = Roles.WarehouseAndAdmin)]
     public async Task<IActionResult> GetInventorySummary()
     {
         var result = await _service.GetInventorySummaryAsync();
@@ -39,6 +43,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("customer-statement/{customerId:guid}")]
+    [Authorize(Roles = Roles.SalesAndAdmin)]
     public async Task<IActionResult> GetCustomerStatement(Guid customerId)
     {
         var result = await _service.GetCustomerStatementAsync(customerId);
@@ -46,6 +51,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("employees")]
+    [Authorize(Roles = Roles.HrAndAdmin)]
     public async Task<IActionResult> GetEmployeesSummary()
     {
         var result = await _service.GetEmployeesSummaryAsync();
@@ -55,6 +61,7 @@ public class ReportsController : ControllerBase
     // ─── CSV Exports ───
 
     [HttpGet("export/sales")]
+    [Authorize(Roles = Roles.SalesAndAdmin)]
     public async Task<IActionResult> ExportSalesCsv([FromQuery] ReportQueryParams queryParams)
     {
         var csvBytes = await _service.ExportSalesCsvAsync(queryParams);
@@ -62,6 +69,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("export/purchases")]
+    [Authorize(Roles = Roles.PurchasingAndAdmin)]
     public async Task<IActionResult> ExportPurchasesCsv([FromQuery] ReportQueryParams queryParams)
     {
         var csvBytes = await _service.ExportPurchasesCsvAsync(queryParams);
@@ -69,6 +77,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("export/inventory")]
+    [Authorize(Roles = Roles.WarehouseAndAdmin)]
     public async Task<IActionResult> ExportInventoryCsv()
     {
         var csvBytes = await _service.ExportInventoryCsvAsync();
@@ -76,6 +85,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("export/customer-statement/{customerId:guid}")]
+    [Authorize(Roles = Roles.SalesAndAdmin)]
     public async Task<IActionResult> ExportCustomerStatementCsv(Guid customerId)
     {
         var csvBytes = await _service.ExportCustomerStatementCsvAsync(customerId);
@@ -83,6 +93,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("export/employees")]
+    [Authorize(Roles = Roles.HrAndAdmin)]
     public async Task<IActionResult> ExportEmployeesCsv()
     {
         var csvBytes = await _service.ExportEmployeesCsvAsync();

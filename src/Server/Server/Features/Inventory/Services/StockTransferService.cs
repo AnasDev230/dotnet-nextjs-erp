@@ -154,6 +154,8 @@ public class StockTransferService : IStockTransferService
                 throw new BusinessException(
                     $"الكمية المطلوبة غير متوفرة في المستودع المصدر. المتاح: {available}");
 
+            var sourceCost = sourceLevel?.AvgCost ?? 0;
+
             // 1. Decrease stock in source warehouse
             if (sourceLevel is not null)
             {
@@ -173,13 +175,24 @@ public class StockTransferService : IStockTransferService
                     ProductId = transfer.ProductId,
                     WarehouseId = transfer.ToWarehouseId,
                     QuantityOnHand = transfer.Quantity,
+                    AvgCost = sourceCost,
                     LastMovement = DateTime.UtcNow,
                     CreatedBy = _currentUserService.UserId
                 });
             }
             else
             {
-                destLevel.QuantityOnHand += transfer.Quantity;
+                var currentQty = destLevel.QuantityOnHand;
+                var newQty = currentQty + transfer.Quantity;
+
+                destLevel.AvgCost = newQty > 0
+                    ? Math.Round(
+                        ((currentQty * destLevel.AvgCost) + (transfer.Quantity * sourceCost)) / newQty,
+                        4,
+                        MidpointRounding.AwayFromZero)
+                    : sourceCost;
+
+                destLevel.QuantityOnHand = newQty;
                 destLevel.LastMovement = DateTime.UtcNow;
                 destLevel.UpdatedBy = _currentUserService.UserId;
             }
@@ -193,6 +206,8 @@ public class StockTransferService : IStockTransferService
                 ProductId = transfer.ProductId,
                 WarehouseId = transfer.FromWarehouseId,
                 Quantity = -transfer.Quantity,
+                UnitCost = sourceCost,
+                TotalCost = -(transfer.Quantity * sourceCost),
                 MovementDate = DateTime.UtcNow,
                 Notes = $"Transfer out {transfer.TransferNumber}",
                 CreatedBy = _currentUserService.UserId
@@ -207,6 +222,8 @@ public class StockTransferService : IStockTransferService
                 ProductId = transfer.ProductId,
                 WarehouseId = transfer.ToWarehouseId,
                 Quantity = transfer.Quantity,
+                UnitCost = sourceCost,
+                TotalCost = transfer.Quantity * sourceCost,
                 MovementDate = DateTime.UtcNow,
                 Notes = $"Transfer in {transfer.TransferNumber}",
                 CreatedBy = _currentUserService.UserId

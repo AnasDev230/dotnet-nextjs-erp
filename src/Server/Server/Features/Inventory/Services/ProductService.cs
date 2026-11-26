@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Server.Core.Common;
 using Server.Core.Exceptions;
 using Server.Features.Inventory.Models;
@@ -89,6 +90,27 @@ public class ProductService : IProductService
         var product = await _productRepository.GetEntityByIdAsync(id);
         if (product is null)
             throw new NotFoundException(nameof(Product), id);
+
+        var hasStock = await _context.InventoryLevels
+            .AnyAsync(l => l.ProductId == id
+                           && (l.QuantityOnHand != 0 || l.QuantityReserved != 0));
+        if (hasStock)
+            throw new BusinessException("لا يمكن حذف المنتج لوجود كميات مخزون مرتبطة به");
+
+        var hasDocuments =
+            await _context.SalesOrderItems.AnyAsync(i => i.ProductId == id) ||
+            await _context.QuotationItems.AnyAsync(i => i.ProductId == id) ||
+            await _context.PoItems.AnyAsync(i => i.ProductId == id) ||
+            await _context.GoodsReceiptItems.AnyAsync(i => i.ProductId == id) ||
+            await _context.SalesReturnItems.AnyAsync(i => i.ProductId == id) ||
+            await _context.PurchaseReturnItems.AnyAsync(i => i.ProductId == id) ||
+            await _context.ProductSuppliers.AnyAsync(s => s.ProductId == id) ||
+            await _context.StockAdjustments.AnyAsync(a => a.ProductId == id) ||
+            await _context.StockTransfers.AnyAsync(t => t.ProductId == id) ||
+            await _context.StockMovements.AnyAsync(m => m.ProductId == id);
+
+        if (hasDocuments)
+            throw new BusinessException("لا يمكن حذف المنتج لوجود حركات أو مستندات مرتبطة به");
 
         _productRepository.SoftDelete(product);
         product.UpdatedBy = _currentUserService.UserId;

@@ -33,4 +33,11 @@ public class PurchasePaymentsController : ControllerBase
         var result = await _service.CreateAsync(request);
         return CreatedAtAction(nameof(GetAll), new { }, ApiResponse<PurchasePaymentResponse>.SuccessResult(result));
     }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _service.DeleteAsync(id);
+        return Ok(ApiResponse<string>.SuccessResult("Purchase payment deleted successfully"));
+    }
 }

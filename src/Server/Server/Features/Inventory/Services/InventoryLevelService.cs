@@ -53,6 +53,9 @@ public class InventoryLevelService : IInventoryLevelService
             throw new BusinessException(
                 $"الكمية ({request.QuantityOnHand}) أقل من الكمية المحجوزة ({existing.QuantityReserved})");
 
+        var previousOnHand = existing?.QuantityOnHand ?? 0m;
+        var previousAvgCost = existing?.AvgCost ?? 0m;
+
         if (existing is not null)
         {
             existing.QuantityOnHand = request.QuantityOnHand;
@@ -75,6 +78,29 @@ public class InventoryLevelService : IInventoryLevelService
             };
 
             await _repository.AddAsync(existing);
+        }
+
+        var variance = request.QuantityOnHand - previousOnHand;
+        var costChanged = request.AvgCost != previousAvgCost;
+
+        if (variance != 0 || costChanged)
+        {
+            _context.StockMovements.Add(new StockMovement
+            {
+                MovementType = "Adjustment",
+                ReferenceType = "InventoryLevel",
+                ReferenceId = existing.Id,
+                ProductId = request.ProductId,
+                WarehouseId = request.WarehouseId,
+                Quantity = variance,
+                UnitCost = request.AvgCost,
+                TotalCost = variance * request.AvgCost,
+                MovementDate = DateTime.UtcNow,
+                Notes = costChanged
+                    ? $"Average cost adjusted from {previousAvgCost} to {request.AvgCost}"
+                    : "Inventory level manually updated",
+                CreatedBy = _currentUserService.UserId,
+            });
         }
 
         await _context.SaveChangesAsync();

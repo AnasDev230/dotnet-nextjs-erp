@@ -63,6 +63,18 @@ public class PurchasePaymentRepository : IPurchasePaymentRepository
         await _context.PurchasePayments.AddAsync(payment);
     }
 
+    public async Task SoftDeleteAsync(Guid id, Guid userId)
+    {
+        var payment = await _context.PurchasePayments
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (payment is null)
+            return;
+
+        payment.DeletedAt = DateTime.UtcNow;
+        payment.UpdatedBy = userId;
+    }
+
     public async Task<decimal> GetTotalPaidAsync(Guid supplierInvoiceId)
     {
         return await _context.PurchasePayments

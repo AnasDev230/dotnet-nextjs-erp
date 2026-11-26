@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { AuthResponse } from "@/types";
 import { logout as logoutApi } from "@/features/auth/api/auth";
 import { setAuthCookie, clearAuthCookie } from "@/lib/utils";
+import { clearQueryClient } from "@/lib/query-client-registry";
 
 export interface UserInfo {
   fullName: string;
@@ -23,6 +24,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       setUser: (authResponse) => {
+        clearQueryClient();
         localStorage.setItem("accessToken", authResponse.accessToken);
         localStorage.setItem("refreshToken", authResponse.refreshToken);
         setAuthCookie(authResponse.accessToken);
@@ -47,6 +49,7 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         clearAuthCookie();
+        clearQueryClient();
         set({ user: null, isAuthenticated: false });
       },
     }),

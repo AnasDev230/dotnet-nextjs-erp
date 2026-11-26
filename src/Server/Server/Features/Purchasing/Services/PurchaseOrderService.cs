@@ -219,7 +219,8 @@ public class PurchaseOrderService : IPurchaseOrderService
             or PurchaseOrderStatus.Approved))
             throw new BusinessException("لا يمكن إلغاء أمر الشراء في حالته الحالية");
 
-        var hasReceipts = await _context.GoodsReceipts.AnyAsync(gr => gr.PurchaseOrderId == id);
+        var hasReceipts = await _context.GoodsReceipts
+            .AnyAsync(gr => gr.PurchaseOrderId == id && gr.Status != GoodsReceiptStatus.Cancelled);
         if (hasReceipts)
             throw new BusinessException("لا يمكن إلغاء أمر شراء تم استلام جزء منه أو كله");
 

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Server.Core.Common;
 using Server.Core.Exceptions;
 using Server.Features.Sales.Enums;
@@ -83,6 +84,15 @@ public class CustomerService : ICustomerService
     {
         if (!await _repository.ExistsByIdAsync(id))
             throw new NotFoundException(nameof(Customer), id);
+
+        var hasReferences =
+            await _context.SalesOrders.AnyAsync(o => o.CustomerId == id) ||
+            await _context.Quotations.AnyAsync(q => q.CustomerId == id) ||
+            await _context.Invoices.AnyAsync(i => i.CustomerId == id) ||
+            await _context.SalesReturns.AnyAsync(r => r.CustomerId == id);
+
+        if (hasReferences)
+            throw new BusinessException("لا يمكن حذف العميل لوجود مستندات مرتبطة به");
 
         await _repository.SoftDeleteAsync(id, _currentUserService.UserId!.Value);
         await _context.SaveChangesAsync();

@@ -199,10 +199,10 @@ public class PurchaseReturnService : IPurchaseReturnService
                 var level = await _context.InventoryLevels
                     .FirstOrDefaultAsync(l => l.ProductId == item.ProductId && l.WarehouseId == purchaseReturn.WarehouseId);
 
-                var available = level?.QuantityOnHand ?? 0;
+                var available = (level?.QuantityOnHand ?? 0) - (level?.QuantityReserved ?? 0);
                 if (available < item.Quantity)
                     throw new BusinessException(
-                        $"الكمية غير متوفرة في المستودع لمرتجع المنتج. المتاح: {available}");
+                        $"الكمية غير المتاحة في المستودع لا تكفي لمرتجع المنتج. المتاح: {available}");
 
                 level!.QuantityOnHand -= item.Quantity;
                 level.LastMovement = DateTime.UtcNow;

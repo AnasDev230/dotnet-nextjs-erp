@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLanguageStore } from "@/stores/language-store";
+import { registerQueryClient } from "@/lib/query-client-registry";
 
 export default function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -18,8 +19,9 @@ export default function Providers({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    registerQueryClient(queryClient);
     useLanguageStore.getState().hydrate();
-  }, []);
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

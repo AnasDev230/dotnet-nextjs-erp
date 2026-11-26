@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Server.Core.Common;
 using Server.Core.Exceptions;
 using Server.Features.Inventory.Models;
@@ -76,6 +77,21 @@ public class WarehouseService : IWarehouseService
     {
         if (!await _repository.ExistsByIdAsync(id))
             throw new NotFoundException(nameof(Warehouse), id);
+
+        var hasStock = await _context.InventoryLevels
+            .AnyAsync(l => l.WarehouseId == id
+                           && (l.QuantityOnHand != 0 || l.QuantityReserved != 0));
+        if (hasStock)
+            throw new BusinessException("لا يمكن حذف المستودع لوجود كميات مخزون مرتبطة به");
+
+        var hasDocuments =
+            await _context.StockMovements.AnyAsync(m => m.WarehouseId == id) ||
+            await _context.StockAdjustments.AnyAsync(a => a.WarehouseId == id) ||
+            await _context.StockTransfers.AnyAsync(t => t.FromWarehouseId == id || t.ToWarehouseId == id) ||
+            await _context.GoodsReceipts.AnyAsync(r => r.WarehouseId == id);
+
+        if (hasDocuments)
+            throw new BusinessException("لا يمكن حذف المستودع لوجود حركات أو مستندات مرتبطة به");
 
         await _repository.SoftDeleteAsync(id, _currentUserService.UserId!.Value);
         await _context.SaveChangesAsync();

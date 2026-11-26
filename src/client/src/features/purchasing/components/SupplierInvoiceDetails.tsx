@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Banknote, Printer } from "lucide-react";
+import { ArrowRight, Loader2, Banknote, Printer, Trash2 } from "lucide-react";
 import {
   Button,
   Card,
@@ -18,11 +18,14 @@ import {
   TableCell,
   Alert,
 } from "@/components/ui";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SupplierInvoiceStatusBadge } from "./SupplierInvoiceStatusBadge";
 import { PaymentMethodBadge } from "./PaymentMethodBadge";
 import { SupplierInvoiceStatusActions } from "./SupplierInvoiceStatusActions";
 import { PurchasePaymentDialog } from "./PurchasePaymentDialog";
 import { useSupplierInvoice } from "../hooks/useSupplierInvoice";
+import { useDeletePurchasePayment } from "../hooks/useDeletePurchasePayment";
+import type { PurchasePaymentItem } from "../types/supplier-invoice.types";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import { useTranslation } from "@/hooks/use-translation";
 import { SupplierInvoicePrint } from "@/components/print/supplier-invoice-print";
@@ -50,6 +53,9 @@ export default function SupplierInvoiceDetails({
   const [showPrint, setShowPrint] = useState(false);
   const { data: invoice, isLoading, error } = useSupplierInvoice(invoiceId);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentToDelete, setPaymentToDelete] =
+    useState<PurchasePaymentItem | null>(null);
+  const deletePayment = useDeletePurchasePayment(invoiceId);
 
   if (isLoading) {
     return (
@@ -191,6 +197,9 @@ export default function SupplierInvoiceDetails({
                   {invoice.payments.some((p) => p.notes) && (
                     <TableHead>{t("purchasePayment.notes")}</TableHead>
                   )}
+                  <TableHead className="text-end">
+                    {t("common.actions")}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -210,9 +219,20 @@ export default function SupplierInvoiceDetails({
                     </TableCell>
                     {invoice.payments.some((p) => p.notes) && (
                       <TableCell className="text-muted-foreground text-xs">
-                        {payment.notes || "—"}
+                        {payment.notes || "-"}
                       </TableCell>
                     )}
+                    <TableCell className="px-4 py-3 text-end">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={invoice.status === "Cancelled"}
+                        onClick={() => setPaymentToDelete(payment)}
+                        title={t("common.delete")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -225,6 +245,22 @@ export default function SupplierInvoiceDetails({
         open={paymentOpen}
         onOpenChange={setPaymentOpen}
         invoice={invoice}
+      />
+
+      <ConfirmDialog
+        open={paymentToDelete !== null}
+        onOpenChange={(open) => !open && setPaymentToDelete(null)}
+        title={t("confirm.delete.title")}
+        description={t("confirm.delete.description")}
+        confirmLabel={t("common.delete")}
+        variant="danger"
+        isLoading={deletePayment.isPending}
+        onConfirm={() => {
+          if (!paymentToDelete) return;
+          deletePayment.mutate(paymentToDelete.id, {
+            onSettled: () => setPaymentToDelete(null),
+          });
+        }}
       />
 
       {showPrint && (

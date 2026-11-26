@@ -36,7 +36,14 @@ public static class CsvExportHelper
         if (string.IsNullOrEmpty(field))
             return "";
 
-        if (field.Contains(',') || field.Contains('"') || field.Contains('\n'))
+        var first = field[0];
+        var isFormula = first is '=' or '+' or '@' or '\t' or '\r'
+            || (first == '-' && !decimal.TryParse(field, out _));
+
+        if (isFormula)
+            field = "'" + field;
+
+        if (field.Contains(',') || field.Contains('"') || field.Contains('\n') || field.Contains('\r'))
         {
             return $"\"{field.Replace("\"", "\"\"")}\"";
         }

@@ -10,6 +10,7 @@ using Server.Features.Purchasing.Entities;
 using Server.Features.Purchasing.Enums;
 using Server.Features.Purchasing.Models;
 using Server.Features.Purchasing.Repositories;
+using Server.Features.Sales.Enums;
 using Server.Infrastructure.Persistence;
 
 namespace Server.Features.Purchasing.Services;
@@ -119,13 +120,24 @@ public class GoodsReceiptService : IGoodsReceiptService
                         ProductId = item.ProductId,
                         WarehouseId = request.WarehouseId,
                         QuantityOnHand = item.Quantity,
+                        AvgCost = poItem.UnitPrice,
                         LastMovement = DateTime.UtcNow,
                         CreatedBy = _currentUserService.UserId
                     });
                 }
                 else
                 {
-                    level.QuantityOnHand += item.Quantity;
+                    var currentQty = level.QuantityOnHand;
+                    var newQty = currentQty + item.Quantity;
+
+                    level.AvgCost = newQty > 0
+                        ? Math.Round(
+                            ((currentQty * level.AvgCost) + (item.Quantity * poItem.UnitPrice)) / newQty,
+                            4,
+                            MidpointRounding.AwayFromZero)
+                        : poItem.UnitPrice;
+
+                    level.QuantityOnHand = newQty;
                     level.LastMovement = DateTime.UtcNow;
                     level.UpdatedBy = _currentUserService.UserId;
                 }
@@ -182,6 +194,18 @@ public class GoodsReceiptService : IGoodsReceiptService
         var order = await _purchaseOrderRepository.GetByIdWithItemsAsync(grn.PurchaseOrderId)
             ?? throw new NotFoundException(nameof(PurchaseOrder), grn.PurchaseOrderId);
 
+        var hasActiveReturns = await _context.PurchaseReturns
+            .AnyAsync(r => r.GoodsReceiptId == id && r.Status != ReturnStatus.Cancelled);
+        if (hasActiveReturns)
+            throw new BusinessException("لا يمكن إلغاء الاستلام لوجود مرتجعات شراء مرتبطة به");
+
+        var hasActiveInvoice = await _context.SupplierInvoices
+            .AnyAsync(i => i.PurchaseOrderId == grn.PurchaseOrderId
+                           && i.Status != SupplierInvoiceStatus.Draft
+                           && i.Status != SupplierInvoiceStatus.Cancelled);
+        if (hasActiveInvoice)
+            throw new BusinessException("لا يمكن إلغاء الاستلام لوجود فاتورة مورد مرتبطة بأمر الشراء");
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
@@ -197,25 +221,30 @@ public class GoodsReceiptService : IGoodsReceiptService
                 var level = await _context.InventoryLevels
                     .FirstOrDefaultAsync(l => l.ProductId == item.ProductId && l.WarehouseId == grn.WarehouseId);
 
-                if (level is not null)
+                if (level is null || level.QuantityOnHand < item.Quantity)
+                    throw new BusinessException(
+                        $"لا يمكن إلغاء الاستلام: الكمية المتاحة من المنتج {item.ProductId} أقل من الكمية المستلمة");
+
+                level.QuantityOnHand -= item.Quantity;
+                level.LastMovement = DateTime.UtcNow;
+                level.UpdatedBy = _currentUserService.UserId;
+
+                var unitCost = poItem?.UnitPrice ?? 0;
+
+                _context.StockMovements.Add(new StockMovement
                 {
-                    level.QuantityOnHand = Math.Max(0, level.QuantityOnHand - item.Quantity);
-                    level.LastMovement = DateTime.UtcNow;
-                    level.UpdatedBy = _currentUserService.UserId;
-                }
-            }
-
-            // Mark linked purchase stock movements as deleted (reversed)
-            var movements = await _context.StockMovements
-                .Where(m => m.ReferenceType == GrnReferenceType
-                            && m.ReferenceId == grn.Id
-                            && m.MovementType == PurchaseMovementType)
-                .ToListAsync();
-
-            foreach (var movement in movements)
-            {
-                movement.DeletedAt = DateTime.UtcNow;
-                movement.UpdatedBy = _currentUserService.UserId;
+                    MovementType = PurchaseMovementType,
+                    ReferenceType = GrnReferenceType,
+                    ReferenceId = grn.Id,
+                    ProductId = item.ProductId,
+                    WarehouseId = grn.WarehouseId,
+                    Quantity = -item.Quantity,
+                    UnitCost = unitCost,
+                    TotalCost = -(item.Quantity * unitCost),
+                    MovementDate = DateTime.UtcNow,
+                    Notes = $"Reversal of {grn.GrnNumber}",
+                    CreatedBy = _currentUserService.UserId
+                });
             }
 
             // Recalculate PO status after reversal

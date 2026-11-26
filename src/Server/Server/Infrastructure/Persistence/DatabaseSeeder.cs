@@ -14,13 +14,20 @@ public static class DatabaseSeeder
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         ILogger logger,
-        bool seedDemoData = false)
+        bool seedDemoData = false,
+        string? adminEmail = null,
+        string? adminPassword = null)
     {
         try
         {
             await context.Database.MigrateAsync();
             await SeedRolesAsync(roleManager, logger);
-            await SeedSuperAdminAsync(userManager, logger);
+
+            if (!string.IsNullOrWhiteSpace(adminPassword))
+                await SeedSuperAdminAsync(userManager, logger, adminEmail, adminPassword);
+            else
+                logger.LogWarning("SuperAdmin seeding skipped because Seed:AdminPassword is not configured.");
+
             await SeedTaxRatesAsync(context, logger);
 
             if (seedDemoData)
@@ -77,26 +84,30 @@ public static class DatabaseSeeder
 
     private static async Task SeedSuperAdminAsync(
         UserManager<ApplicationUser> userManager,
-        ILogger logger)
+        ILogger logger,
+        string? adminEmail,
+        string adminPassword)
     {
-        const string adminEmail = "admin@bunyan.com";
-        const string adminPassword = "Admin@123456";
         const string adminFullName = "System Administrator";
 
-        var existingAdmin = await userManager.FindByEmailAsync(adminEmail);
+        var email = string.IsNullOrWhiteSpace(adminEmail)
+            ? "admin@bunyan.com"
+            : adminEmail.Trim().ToLowerInvariant();
+
+        var existingAdmin = await userManager.FindByEmailAsync(email);
 
         if (existingAdmin is not null)
         {
-            logger.LogInformation("SuperAdmin already exists: {Email}", adminEmail);
+            logger.LogInformation("SuperAdmin already exists: {Email}", email);
             return;
         }
 
         var admin = new ApplicationUser
         {
-            UserName = adminEmail,
-            Email = adminEmail,
-            NormalizedUserName = adminEmail.ToUpperInvariant(),
-            NormalizedEmail = adminEmail.ToUpperInvariant(),
+            UserName = email,
+            Email = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            NormalizedEmail = email.ToUpperInvariant(),
             FullName = adminFullName,
             IsActive = true,
             EmailConfirmed = true,
@@ -108,7 +119,7 @@ public static class DatabaseSeeder
         if (result.Succeeded)
         {
             await userManager.AddToRoleAsync(admin, Roles.SuperAdmin);
-            logger.LogInformation("Created SuperAdmin user: {Email}", adminEmail);
+            logger.LogInformation("Created SuperAdmin user: {Email}", email);
         }
         else
         {

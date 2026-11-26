@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Server.Core.Common;
+using Server.Core.Constants;
 using Server.Features.Inventory.Models;
 using Server.Features.Inventory.Services;
 
@@ -40,6 +41,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.WarehouseAndAdmin)]
     [ProducesResponseType(typeof(ApiResponse<CategoryResponse>), StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromBody] CreateCategoryRequest request)
     {
@@ -48,6 +50,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = Roles.WarehouseAndAdmin)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateCategoryRequest request)
     {
         var result = await _service.UpdateAsync(id, request);
@@ -55,6 +58,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = Roles.WarehouseAndAdmin)]
     public async Task<IActionResult> Delete(Guid id)
     {
         await _service.DeleteAsync(id);

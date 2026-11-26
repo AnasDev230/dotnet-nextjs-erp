@@ -39,6 +39,10 @@ public class StockAdjustmentService : IStockAdjustmentService
             throw new BusinessException(
                 $"الكمية المعدودة ({request.CountedQty}) غير منطقية مقارنة بالمخزون الحالي ({level.QuantityOnHand})");
 
+        if (request.CountedQty < level.QuantityReserved)
+            throw new BusinessException(
+                $"الكمية المعدودة ({request.CountedQty}) أقل من الكمية المحجوزة ({level.QuantityReserved})");
+
         var systemQty = level.QuantityOnHand;
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -60,6 +64,26 @@ public class StockAdjustmentService : IStockAdjustmentService
             };
 
             await _adjustmentRepository.AddAsync(adjustment);
+
+            var variance = request.CountedQty - systemQty;
+            if (variance != 0)
+            {
+                _context.StockMovements.Add(new StockMovement
+                {
+                    MovementType = "Adjustment",
+                    ReferenceType = "StockAdjustment",
+                    ReferenceId = adjustment.Id,
+                    ProductId = request.ProductId,
+                    WarehouseId = request.WarehouseId,
+                    Quantity = variance,
+                    UnitCost = level.AvgCost,
+                    TotalCost = variance * level.AvgCost,
+                    MovementDate = DateTime.UtcNow,
+                    Notes = request.Reason,
+                    CreatedBy = _currentUserService.UserId,
+                });
+            }
+
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
 
