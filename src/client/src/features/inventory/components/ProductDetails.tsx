@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Pencil, Trash2, Package, Boxes } from "lucide-react";
+import { ArrowRight, Pencil, Trash2, Package, Boxes, History } from "lucide-react";
 import {
   Button,
   Card,
@@ -90,6 +90,12 @@ export default function ProductDetails({ productId }: { productId: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link href={`/inventory/movements?productId=${product.id}`}>
+            <Button variant="outline" className="gap-2">
+              <History className="h-4 w-4" />
+              {t("inventory.movements.viewKardex")}
+            </Button>
+          </Link>
           <Link href={`/inventory/products/${product.id}/edit`}>
             <Button variant="outline" className="gap-2">
               <Pencil className="h-4 w-4" />

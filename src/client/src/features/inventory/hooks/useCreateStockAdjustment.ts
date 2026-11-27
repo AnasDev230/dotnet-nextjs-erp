@@ -15,6 +15,7 @@ export function useCreateStockAdjustment() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["stock-adjustments"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("toast.created"));
     },
     onError: (err) => {

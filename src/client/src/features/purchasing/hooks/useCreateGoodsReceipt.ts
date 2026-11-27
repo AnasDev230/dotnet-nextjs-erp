@@ -16,6 +16,7 @@ export function useCreateGoodsReceipt() {
       queryClient.invalidateQueries({ queryKey: ["goods-receipts"] });
       queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("toast.created"));
     },
     onError: (err) => {

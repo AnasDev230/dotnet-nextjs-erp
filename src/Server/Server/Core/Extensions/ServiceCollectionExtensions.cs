@@ -77,6 +77,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStockAdjustmentService, StockAdjustmentService>();
         services.AddScoped<IStockTransferRepository, StockTransferRepository>();
         services.AddScoped<IStockTransferService, StockTransferService>();
+        services.AddScoped<IStockMovementRepository, StockMovementRepository>();
+        services.AddScoped<IStockMovementService, StockMovementService>();
         services.AddScoped<IInventoryReservationService, InventoryReservationService>();
 
         // Sales

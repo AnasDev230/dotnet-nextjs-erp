@@ -72,6 +72,7 @@ const inventoryItems: SubNavItem[] = [
   { labelKey: "nav.warehouses", href: "/inventory/warehouses", icon: Warehouse },
   { labelKey: "nav.inventoryLevels", href: "/inventory/levels", icon: Layers },
   { labelKey: "nav.adjustments", href: "/inventory/adjustments", icon: ClipboardCheck },
+  { labelKey: "nav.stockMovements", href: "/inventory/movements", icon: History },
   { labelKey: "stockTransfer.title", href: "/inventory/stock-transfers", icon: ArrowLeftRight },
 ];
 

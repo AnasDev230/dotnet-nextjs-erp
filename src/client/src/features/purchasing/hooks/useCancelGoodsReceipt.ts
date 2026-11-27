@@ -15,6 +15,7 @@ export function useCancelGoodsReceipt() {
       queryClient.invalidateQueries({ queryKey: ["goods-receipts"] });
       queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("toast.statusChanged"));
     },
     onError: (err) => {

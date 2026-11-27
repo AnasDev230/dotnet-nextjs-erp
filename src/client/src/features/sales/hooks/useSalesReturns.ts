@@ -103,6 +103,7 @@ export function useCompleteSalesReturn() {
       queryClient.invalidateQueries({ queryKey: ["sales-returns"] });
       queryClient.invalidateQueries({ queryKey: ["sales-return", id] });
       queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("returns.toast.completed"));
     },
     onError: (err) => {

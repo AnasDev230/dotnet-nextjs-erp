@@ -14,6 +14,7 @@ export function useUpsertInventoryLevel() {
     mutationFn: (data: UpsertInventoryLevelRequest) => upsertInventoryLevel(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("toast.saved"));
     },
     onError: (err) => {

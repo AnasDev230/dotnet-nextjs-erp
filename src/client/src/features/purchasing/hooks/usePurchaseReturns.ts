@@ -104,6 +104,7 @@ export function useCompletePurchaseReturn() {
       queryClient.invalidateQueries({ queryKey: ["purchase-returns"] });
       queryClient.invalidateQueries({ queryKey: ["purchase-return", id] });
       queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("returns.toast.completed"));
     },
     onError: (err) => {

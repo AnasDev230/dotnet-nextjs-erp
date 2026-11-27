@@ -58,6 +58,8 @@ export function useIssueInvoice() {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.setQueryData(["invoices", updated.id], updated);
+      queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("toast.statusChanged"));
     },
     onError: (err) => {
@@ -79,6 +81,8 @@ export function useCancelInvoice() {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.setQueryData(["invoices", updated.id], updated);
+      queryClient.invalidateQueries({ queryKey: ["inventory-levels"] });
+      queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
       success(t("toast.statusChanged"));
     },
     onError: (err) => {
